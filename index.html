@@ -283,9 +283,9 @@ button:active {
 #rankStatus { min-height:1.3em; color:#c9ddff; }
 /* Three compact result actions share one row in the sky, away from the sheep's face. */
 #retry, #registerRank, #courseReturn {
-  top:4.2%; bottom:auto !important; transform:none; z-index:14;
-  width:30%; box-sizing:border-box; min-height:0; padding:.32em .15em;
-  display:flex; align-items:center; justify-content:center; min-height:2.7em; font-size:.62em; line-height:1.2; white-space:normal; text-align:center;
+  top:auto !important; bottom:8% !important; transform:none; z-index:14;
+  width:30%; box-sizing:border-box; min-height:2.7em; padding:.32em .15em;
+  display:flex; align-items:center; justify-content:center; font-size:.62em; line-height:1.2; white-space:normal; text-align:center;
 }
 #registerRank { left:3%; }
 #retry { left:35%; }
@@ -304,6 +304,7 @@ button:active {
 
 /* Compact start button sits in the gap below the title, above the sleeping sheep. */
 #start {
+  display:none !important;
   top:52%; bottom:auto !important;
   width:auto; max-width:48%; box-sizing:border-box;
   padding:.28em .78em; font-size:.78em; line-height:1.2;
@@ -322,7 +323,7 @@ button:active {
     <div class="badge">🎍 2027 ひつじ年 🎍</div>
     <h1>ひつじが<br>いっぴき</h1>
     <div class="card">
-      <p>ひつじを <span style="color:var(--gold)">10ひき</span> タップして数えよう！<br>紛れ込む「にせもの」に注意！</p>
+      <p>ひつじを <span style="color:var(--gold)">10ひき</span> タップして数えよう！<br>画面タップでコースを選択</p>
     </div>
   </div>
   <button id="start">コースを選ぶ</button>
@@ -333,7 +334,7 @@ button:active {
   <div class="course-picker" id="coursePicker" aria-hidden="true">
     <div class="course-panel">
       <div class="course-heading">🎼 6つのコース 🎼</div>
-      <p class="course-help">曲とテンポを選んで、ひつじを10ひきつかまえよう！</p>
+      <p class="course-help">曲とテンポを選んでね。にせものに注意！</p>
       <label class="player-label">ランキング名 <input id="playerName" maxlength="12" autocomplete="nickname" placeholder="ひつじさん"></label>
       <div class="course-grid">
         <button class="course-choice" data-course="0"><b>1 ゆったり</b><small>メリーさんの羊 · 80 BPM</small></button>
@@ -388,6 +389,7 @@ const COURSES = [
   { name:'へびめた', song:'メリーさんの羊', bpm:210, tune:'mary', style:'metal', speed:1.72, gap:.55, fake:1.28, multiplier:2.05, ending:['ひつじメタル祭り！','伝説の羊マスター！'] }
 ];
 let selectedCourse = 0, score = 0, combo = 0, maxCombo = 0, runSaved = false, runCleared = false;
+let resultActionTimer = null, resultActionsDismissed = false;
 
 // 内部解像度を6倍（1080x1920）にして、論理座標（180x320）の配置と滑らかさを保ちつつ描画負荷を抑える
 const W = 180, H = 320, LANE = 150;
@@ -546,6 +548,7 @@ function openRankSubmit() {
 function closeRankSubmit() {
   $('rankSubmit').style.display = 'none';
   $('rankSubmit').setAttribute('aria-hidden','true');
+  if (S === 'wake' || S === 'dream') showResultActions();
 }
 function safeText(value) {
   return String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -556,18 +559,30 @@ function renderRecords() {
     ? rows.map((r,i) => `<li><b>${i+1}位</b><span>${safeText(r.name || 'ひつじさん')} · ${r.score.toLocaleString()}点</span><span>${r.combo}コンボ${r.cleared ? ' ✓' : ''}</span></li>`).join('')
     : '<li class="empty">このコースの記録はまだありません</li>';
 }
+function hideResultActions(dismissed = false) {
+  clearTimeout(resultActionTimer); resultActionTimer = null; resultActionsDismissed = dismissed;
+  $('retry').style.display = 'none'; $('courseReturn').style.display = 'none'; $('registerRank').style.display = 'none';
+}
+function showResultActions() {
+  clearTimeout(resultActionTimer); resultActionsDismissed = false;
+  $('retry').style.display = 'block'; $('courseReturn').style.display = 'block'; $('registerRank').style.display = 'block'; $('mute').style.display = 'none';
+  resultActionTimer = setTimeout(() => hideResultActions(true), 7000);
+}
 function openPicker() {
+  hideResultActions(); $('mute').style.display = 'block';
   S = 'select'; $('coursePicker').style.display = 'flex'; $('coursePicker').setAttribute('aria-hidden','false');
   $('title').style.display = 'none'; $('start').style.display = 'none';
   $('retry').style.display = 'none'; $('courseReturn').style.display = 'none'; $('registerRank').style.display = 'none';
   $('rankCourse').value = String(selectedCourse); renderRecords();
 }
 function closePicker() {
+  hideResultActions(); $('mute').style.display = 'block';
   $('coursePicker').style.display = 'none'; $('coursePicker').setAttribute('aria-hidden','true');
   $('retry').style.display = 'none'; $('courseReturn').style.display = 'none'; $('registerRank').style.display = 'none';
   S = 'title'; $('title').style.display = 'block'; $('start').style.display = 'block';
 }
 function reset() {
+  hideResultActions(); $('mute').style.display = 'block';
   courseCfg(); count = 0; score = 0; combo = 0; maxCombo = 0; runSaved = false;
   ents = []; pops = []; fx = []; spawnT = 0.5; S = 'play'; st = 0; shake = 0; flash = 0; runCleared = false;
   $('retry').style.display = 'none'; $('courseReturn').style.display = 'none'; $('registerRank').style.display = 'none';
@@ -581,7 +596,7 @@ function fail(r, e) {
   fe = e && { ...e, x: 0, y: 0, k: 0 };
   shake = 6; flash = 0.6;
   bgmStop(); sfx('ng'); runCleared = false;
-  setTimeout(() => { $('retry').style.display = 'block'; $('courseReturn').style.display = 'block'; $('registerRank').style.display = 'block'; }, 5200);
+  setTimeout(showResultActions, 5200);
 }
 
 function clear() {
@@ -589,7 +604,7 @@ function clear() {
   flash = 0.8; runCleared = true;
   spawnBurst(90, 90, ['#ffd84a', '#ff8fab', '#8fe0d3', '#ffffff'], 36);
   sfx('fan');
-  setTimeout(() => { $('retry').style.display = 'block'; $('courseReturn').style.display = 'block'; $('registerRank').style.display = 'block'; }, 14000);
+  setTimeout(showResultActions, 14000);
 }
 
 try { $('playerName').value = localStorage.getItem('hitsuji_v3_name') || ''; } catch {}
@@ -617,7 +632,11 @@ document.querySelectorAll('.course-choice').forEach(button => {
 });
 
 c.addEventListener('pointerdown', e => {
-  if (S !== 'play') return;
+  if (S !== 'play') {
+    if (S === 'title') { openPicker(); return; }
+    if ((S === 'wake' || S === 'dream') && resultActionsDismissed) showResultActions();
+    return;
+  }
   const r = c.getBoundingClientRect();
   const px = (e.clientX - r.left) * W / r.width;
   const py = (e.clientY - r.top) * H / r.height;
@@ -1548,6 +1567,8 @@ function frame(ts) {
     }
   }
 
+  if ((S === 'wake' || S === 'dream') && resultActionsDismissed) T('画面をタップするとメニュー', 90, 307, 6.5, '#fff8e7', 'center', false);
+
   // 画面フラッシュ演出
   if (flash > 0) {
     R(0, 0, W, H, `rgba(255, 255, 255, ${flash * 0.5})`);
@@ -1558,7 +1579,7 @@ function frame(ts) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-// Result actions v10: hide post-game controls on the course picker and title screens.
+// UX v12: title tap opens course selection; result actions sit below the sheep and auto-hide until tapped.
 // Shared Supabase ranking still needs the existing project URL, public key and table schema.
 </script>
 </body>
