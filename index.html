@@ -344,7 +344,7 @@ button:active {
         <button class="course-choice" data-course="4"><b>5 初日の出</b><small>一月一日 · 170 BPM</small></button>
         <button class="course-choice" data-course="5"><b>6 へびめた</b><small>メリーさんの羊 · 210 BPM</small></button>
       </div>
-      <div class="rank-heading">コースランキング TOP 5（この端末）</div>
+      <div class="rank-heading">コースランキング TOP 5（オンライン）</div>
       <div class="rank-controls"><label for="rankCourse">コース：</label><select id="rankCourse"><option value="0">ゆったり</option><option value="1">お正月</option><option value="2">ポップ</option><option value="3">山のぼり</option><option value="4">初日の出</option><option value="5">へびめた</option></select><button id="showRank">表示</button></div>
       <ol class="course-record" id="courseRecord" aria-live="polite"></ol>
       <button class="picker-close" id="closePicker">もどる</button>
@@ -362,7 +362,12 @@ button:active {
 </div>
 <div id="rot">📱<br>スマホを<br>たてむきにしてね</div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// Browser-safe Supabase credentials: publishable key is protected by the table's RLS policies.
+const SUPABASE_URL = 'https://mkwqprygjurqcejqvier.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_lKHBE8teP-pQ1RGK02WCBA_tsXABAX_';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 // ===== 難易度設定（元のバランスを完全維持） =====
 const BASE_CFG = {
   goal: 10, speedMin: 38, speedMax: 70, speedGrow: 4, speedCap: 120,
@@ -515,29 +520,28 @@ function courseCfg() {
   // Spawn applies each course's tempo multiplier once, so shared values stay as the base preset.
   CFG = { ...BASE_CFG };
 }
-function readScores() {
-  try { return JSON.parse(localStorage.getItem('hitsuji_v3_scores') || '{}'); } catch { return {}; }
-}
 function cleanName(value) {
   return String(value || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 12) || 'ひつじさん';
 }
-function saveRun(cleared) {
+async function saveRun(cleared) {
   if (runSaved) return true;
-  try {
-    const all = readScores(), id = String(selectedCourse), rows = all[id] || [];
-    const name = cleanName($('rankEntryName').value);
-    rows.push({ name, score, combo: maxCombo, cleared, date: new Date().toISOString() });
-    all[id] = rows.sort((a,b) => b.score - a.score || b.combo - a.combo).slice(0,5);
-    localStorage.setItem('hitsuji_v3_name', name);
-    localStorage.setItem('hitsuji_v3_scores', JSON.stringify(all));
-    runSaved = true;
-    return true;
-  } catch { return false; }
+  const name = cleanName($('rankEntryName').value);
+  const { error } = await supabaseClient.from('sheep_scores').insert({
+    course_id: selectedCourse,
+    player_name: name,
+    score,
+    max_combo: maxCombo,
+    cleared
+  });
+  if (error) throw error;
+  try { localStorage.setItem('hitsuji_v3_name', name); } catch {}
+  runSaved = true;
+  return true;
 }
 function openRankSubmit() {
   $('rankSummary').textContent = `${COURSES[selectedCourse].name} ／ ${score.toLocaleString()}点 ／ ${maxCombo}コンボ${runCleared ? ' ／ クリア！' : ''}`;
   $('rankEntryName').value = $('playerName').value || '';
-  $('rankStatus').textContent = runSaved ? '登録しました。この端末の記録に保存されています。' : '';
+  $('rankStatus').textContent = runSaved ? 'Supabaseランキングに登録済みです。' : '';
   $('rankEntryName').disabled = runSaved;
   $('saveRank').disabled = runSaved;
   $('saveRank').textContent = runSaved ? '登録済み ✓' : '登録する';
@@ -553,10 +557,25 @@ function closeRankSubmit() {
 function safeText(value) {
   return String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
-function renderRecords() {
-  const rows = readScores()[String(selectedCourse)] || [];
+let recordRequestId = 0;
+async function renderRecords() {
+  const requestId = ++recordRequestId;
+  $('courseRecord').innerHTML = '<li class="empty">ランキングを読み込み中…</li>';
+  const { data, error } = await supabaseClient.from('sheep_scores')
+    .select('player_name, score, max_combo, cleared, created_at')
+    .eq('course_id', selectedCourse)
+    .order('score', { ascending: false })
+    .order('max_combo', { ascending: false })
+    .order('created_at', { ascending: true })
+    .limit(5);
+  if (requestId !== recordRequestId) return;
+  if (error) {
+    $('courseRecord').innerHTML = '<li class="empty">ランキングを読み込めません。接続を確認してください。</li>';
+    return;
+  }
+  const rows = data || [];
   $('courseRecord').innerHTML = rows.length
-    ? rows.map((r,i) => `<li><b>${i+1}位</b><span>${safeText(r.name || 'ひつじさん')} · ${r.score.toLocaleString()}点</span><span>${r.combo}コンボ${r.cleared ? ' ✓' : ''}</span></li>`).join('')
+    ? rows.map((r,i) => `<li><b>${i+1}位</b><span>${safeText(r.player_name || 'ひつじさん')} · ${Number(r.score).toLocaleString()}点</span><span>${Number(r.max_combo)}コンボ${r.cleared ? ' ✓' : ''}</span></li>`).join('')
     : '<li class="empty">このコースの記録はまだありません</li>';
 }
 function hideResultActions(dismissed = false) {
@@ -607,7 +626,11 @@ function clear() {
   setTimeout(showResultActions, 14000);
 }
 
-try { $('playerName').value = localStorage.getItem('hitsuji_v3_name') || ''; } catch {}
+try {
+  const savedName = localStorage.getItem('hitsuji_v3_name') || '';
+  $('playerName').value = savedName;
+  $('rankEntryName').value = savedName;
+} catch {}
 $('rankCourse').value = String(selectedCourse);
 $('showRank').onclick = () => { selectedCourse = Number($('rankCourse').value); renderRecords(); };
 $('start').onclick = openPicker;
@@ -615,14 +638,22 @@ $('retry').onclick = reset;
 $('courseReturn').onclick = openPicker;
 $('registerRank').onclick = openRankSubmit;
 $('cancelRank').onclick = closeRankSubmit;
-$('saveRank').onclick = () => {
-  if (saveRun(runCleared)) {
+$('saveRank').onclick = async () => {
+  $('saveRank').disabled = true;
+  $('rankStatus').textContent = 'ランキングに登録中…';
+  try {
+    await saveRun(runCleared);
     $('playerName').value = cleanName($('rankEntryName').value);
-    $('rankStatus').textContent = '登録しました。この端末の記録に保存されています。';
+    $('rankStatus').textContent = 'ランキングに登録しました！';
     $('rankEntryName').disabled = true;
-    $('saveRank').textContent = '登録済み ✓'; $('saveRank').disabled = true;
+    $('saveRank').textContent = '登録済み ✓';
     $('cancelRank').textContent = '戻る';
-  } else { $('rankStatus').textContent = '保存できませんでした。ブラウザの保存設定をご確認ください。'; }
+    renderRecords();
+  } catch (error) {
+    console.error('Supabase ranking insert failed:', error);
+    $('rankStatus').textContent = '登録できませんでした。通信またはSupabase設定をご確認ください。';
+    $('saveRank').disabled = false;
+  }
 };
 $('closePicker').onclick = closePicker;
 document.querySelectorAll('.course-choice').forEach(button => {
@@ -1579,8 +1610,7 @@ function frame(ts) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-// UX v12: title tap opens course selection; result actions sit below the sheep and auto-hide until tapped.
-// Shared Supabase ranking still needs the existing project URL, public key and table schema.
+// UX v14: title tap opens course selection; ranking is shared through Supabase.
 </script>
 </body>
 </html>
