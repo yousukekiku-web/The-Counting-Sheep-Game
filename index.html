@@ -379,16 +379,29 @@ let CFG = { ...BASE_CFG };
 // Melodies are entered as MIDI note numbers from historic public-domain scores.
 // Mary: Library of Congress 1894 score (turn0search9); Oshogatsu: 1927 score scan (turn5view0);
 // Yankee Doodle/Alps: 19th-century LOC score (turn2search0); Ichigatsu: 1893 official score (turn3view2).
+const eighthGrid = events => events.flatMap(([note, eighths]) => Array(eighths).fill(note));
 const TUNES = {
   mary: [69,67,65,67,69,69,69,0,67,67,67,0,69,72,72,0,69,67,65,67,69,69,69,69,67,67,69,67,65,0,0,0],
   oshogatsu: [67,67,67,69,67,65,62,60,62,65,67,65,62,60,60,0,67,67,67,69,67,65,62,60,62,65,67,65,62,60,60,0],
+  // "もういくつねると" tune, transposed up an octave for the bright pop lead.
+  // 12 bars in 4/4, based on the melody in 幼稚園唱歌 (1901); eighth-grid playback.
+  mouikutsu: eighthGrid([
+    [72,4],[74,2],[72,1],[74,1], [76,2],[79,2],[76,4],
+    [74,2],[74,2],[72,2],[74,2], [76,6],[0,2],
+    [60,1],[60,1],[57,1],[57,1],[55,1],[55,1],[55,2],
+    [72,1],[72,1],[74,1],[74,1],[76,2],[0,2],
+    [76,1],[76,1],[74,1],[74,1],[72,1],[72,1],[72,1],[72,1],
+    [74,1],[74,1],[76,1],[76,1],[79,2],[0,2],
+    [72,4],[74,2],[72,1],[74,1], [76,2],[79,2],[76,2],[76,2],
+    [74,2],[74,2],[76,2],[74,2], [72,6],[0,2]
+  ]),
   yankee: [65,65,67,69,65,69,67,72,65,65,67,69,70,69,67,0,65,65,67,69,65,69,67,72,74,74,76,74,72,69,65,0],
   ichigatsu: [72,65,67,69,69,69,72,67,69,72,70,69,67,0,0,0,72,65,67,69,72,72,70,69,72,69,67,65,65,0,0,0]
 };
 const COURSES = [
   { name:'ゆったり', song:'メリーさんの羊', bpm:80, tune:'mary', style:'musicbox', speed:.78, gap:1.22, fake:.72, multiplier:1, ending:['ゆったり初夢','しあわせな一年に'] },
   { name:'お正月', song:'お正月', bpm:108, tune:'oshogatsu', style:'bells', speed:.92, gap:1.05, fake:.86, multiplier:1.15, ending:['あけましておめでとう','初夢は大吉！'] },
-  { name:'ポップ', song:'メリーさんの羊', bpm:132, tune:'mary', style:'pop', speed:1.08, gap:.91, fake:1, multiplier:1.3, ending:['ポップに初夢','コンボひつじの大成功！'] },
+  { name:'ポップ', song:'もういくつ寝るとお正月', bpm:132, tune:'mouikutsu', style:'pop', speed:1.08, gap:.91, fake:1, multiplier:1.3, ending:['ポップに初夢','コンボひつじの大成功！'] },
   { name:'山のぼり', song:'アルプス一万尺', bpm:152, tune:'yankee', style:'march', speed:1.2, gap:.82, fake:1.08, multiplier:1.45, ending:['山頂に到着！','初日の出がまぶしい！'] },
   { name:'初日の出', song:'一月一日', bpm:170, tune:'ichigatsu', style:'festival', speed:1.34, gap:.74, fake:1.16, multiplier:1.6, ending:['初日の出ステージ','ことしも福がいっぱい！'] },
   { name:'へびめた', song:'メリーさんの羊', bpm:210, tune:'mary', style:'metal', speed:1.72, gap:.55, fake:1.28, multiplier:2.05, ending:['ひつじメタル祭り！','伝説の羊マスター！'] }
