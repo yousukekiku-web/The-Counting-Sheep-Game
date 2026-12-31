@@ -257,10 +257,30 @@ button:active {
 .course-choice b, .course-choice small { display:block; }
 .course-choice small { margin-top: .2em; font-size: .78em; }
 .course-choice:active { transform: translateY(2px); }
-.course-record { min-height: 2.5em; margin: .55em 0 .25em; font-size: .68em; line-height: 1.5; color: #c9ddff; }
-.picker-close { font-size: .78em; padding: .35em 1.1em; }
-#courseReturn { display:none; position:absolute; left:50%; bottom:4.5%; transform:translateX(-50%); z-index:12; font-size:.85em; white-space:nowrap; }
+.player-label { display:flex; align-items:center; justify-content:center; gap:.45em; margin:.25em 0 .5em; font-size:.7em; }
+.player-label input { width:9em; padding:.28em .45em; border:1px solid #c9ddff; border-radius:7px; color:#302548; background:#fffdf7; font:inherit; }
+.rank-heading { margin:.38em 0 .2em; color:#ffe99a; font-size:.72em; }
+.rank-controls { display:flex; align-items:center; justify-content:center; gap:.35em; margin:.25em 0; font-size:.63em; }
+.rank-controls select { max-width:11em; padding:.25em; border-radius:6px; color:#302548; background:#fffdf7; font:inherit; }
+.rank-controls button { padding:.25em .55em; font-size:1em; }
+.course-record { min-height:2.5em; margin:.2em 0 .35em; padding:0; list-style:none; font-size:.64em; line-height:1.55; color:#c9ddff; text-align:left; }
+.course-record li { display:grid; grid-template-columns:2em 1fr auto; gap:.38em; padding:.12em .3em; border-bottom:1px solid rgba(201,221,255,.14); }
+.course-record li:first-child { color:#ffe99a; }
+.course-record .empty { display:block; text-align:center; }
+.picker-close { font-size:.78em; padding:.35em 1.1em; }
+#courseReturn { display:none; position:absolute; left:50%; bottom:4.5%; transform:translateX(-50%); z-index:12; font-size:.78em; white-space:nowrap; }
 #courseReturn:active { transform:translate(-50%,3px); }
+#registerRank { display:none; position:absolute; left:50%; bottom:17%; transform:translateX(-50%); z-index:12; font-size:.82em; white-space:nowrap; }
+#registerRank:active { transform:translate(-50%,3px); }
+.rank-submit { display:none; position:absolute; inset:0; z-index:60; align-items:center; justify-content:center; padding:7%; box-sizing:border-box; background:rgba(7,9,27,.78); backdrop-filter:blur(5px); }
+.rank-submit-panel { width:100%; padding:1em .9em; box-sizing:border-box; border:2px solid #fff1d4; border-radius:14px; text-align:center; color:#fff8e7; background:linear-gradient(155deg,#30366f,#171b45); box-shadow:0 12px 32px rgba(0,0,0,.42); }
+.rank-submit-panel h2 { margin:.15em 0 .45em; color:#ffe99a; font-size:1.05em; }
+.rank-submit-panel p { margin:.35em 0 .7em; font-size:.72em; line-height:1.5; }
+.rank-submit-panel label { display:grid; gap:.35em; font-size:.76em; }
+.rank-submit-panel input { width:100%; box-sizing:border-box; padding:.55em; border:1px solid #c9ddff; border-radius:7px; color:#302548; background:#fffdf7; font:inherit; }
+.rank-submit-actions { display:flex; justify-content:center; gap:.55em; margin-top:.75em; }
+.rank-submit-actions button { padding:.45em .8em; font-size:.78em; }
+#rankStatus { min-height:1.3em; color:#c9ddff; }
 #retry { bottom: 11%; }
 @media (max-height: 700px) {
   .course-panel { padding: .65em .65em .5em; }
@@ -284,22 +304,35 @@ button:active {
   </div>
   <button id="start">コースを選ぶ</button>
   <button id="retry">もういちど</button>
-  <button id="courseReturn">コース選択</button>
+  <button id="registerRank">ランキングに登録</button>
+  <button id="courseReturn">ランキングを見る・コース選択</button>
   <button id="mute">♪</button>
   <div class="course-picker" id="coursePicker" aria-hidden="true">
     <div class="course-panel">
       <div class="course-heading">🎼 6つのコース 🎼</div>
       <p class="course-help">曲とテンポを選んで、ひつじを10ひきつかまえよう！</p>
+      <label class="player-label">ランキング名 <input id="playerName" maxlength="12" autocomplete="nickname" placeholder="ひつじさん"></label>
       <div class="course-grid">
         <button class="course-choice" data-course="0"><b>1 ゆったり</b><small>メリーさんの羊 · 80 BPM</small></button>
         <button class="course-choice" data-course="1"><b>2 お正月</b><small>お正月 · 108 BPM</small></button>
         <button class="course-choice" data-course="2"><b>3 ポップ</b><small>メリーさんの羊 · 132 BPM</small></button>
         <button class="course-choice" data-course="3"><b>4 山のぼり</b><small>アルプス一万尺 · 152 BPM</small></button>
         <button class="course-choice" data-course="4"><b>5 初日の出</b><small>一月一日 · 170 BPM</small></button>
-        <button class="course-choice" data-course="5"><b>6 へびめた</b><small>メリーさんの羊 · 190 BPM</small></button>
+        <button class="course-choice" data-course="5"><b>6 へびめた</b><small>メリーさんの羊 · 210 BPM</small></button>
       </div>
-      <div class="course-record" id="courseRecord">コース別ベストを読み込み中…</div>
+      <div class="rank-heading">コースランキング TOP 5（この端末）</div>
+      <div class="rank-controls"><label for="rankCourse">コース：</label><select id="rankCourse"><option value="0">ゆったり</option><option value="1">お正月</option><option value="2">ポップ</option><option value="3">山のぼり</option><option value="4">初日の出</option><option value="5">へびめた</option></select><button id="showRank">表示</button></div>
+      <ol class="course-record" id="courseRecord" aria-live="polite"></ol>
       <button class="picker-close" id="closePicker">もどる</button>
+    </div>
+  </div>
+  <div class="rank-submit" id="rankSubmit" aria-hidden="true">
+    <div class="rank-submit-panel">
+      <h2>ランキングに登録</h2>
+      <p id="rankSummary"></p>
+      <label>ランキング名<input id="rankEntryName" maxlength="12" autocomplete="nickname" placeholder="ひつじさん"></label>
+      <div class="rank-submit-actions"><button id="saveRank">登録する</button><button id="cancelRank">あとで</button></div>
+      <p id="rankStatus" aria-live="polite"></p>
     </div>
   </div>
 </div>
@@ -329,9 +362,9 @@ const COURSES = [
   { name:'ポップ', song:'メリーさんの羊', bpm:132, tune:'mary', style:'pop', speed:1.08, gap:.91, fake:1, multiplier:1.3, ending:['ポップに初夢','コンボひつじの大成功！'] },
   { name:'山のぼり', song:'アルプス一万尺', bpm:152, tune:'yankee', style:'march', speed:1.2, gap:.82, fake:1.08, multiplier:1.45, ending:['山頂に到着！','初日の出がまぶしい！'] },
   { name:'初日の出', song:'一月一日', bpm:170, tune:'ichigatsu', style:'festival', speed:1.34, gap:.74, fake:1.16, multiplier:1.6, ending:['初日の出ステージ','ことしも福がいっぱい！'] },
-  { name:'へびめた', song:'メリーさんの羊', bpm:190, tune:'mary', style:'metal', speed:1.52, gap:.66, fake:1.22, multiplier:1.85, ending:['ひつじメタル祭り！','伝説の羊マスター！'] }
+  { name:'へびめた', song:'メリーさんの羊', bpm:210, tune:'mary', style:'metal', speed:1.72, gap:.55, fake:1.28, multiplier:2.05, ending:['ひつじメタル祭り！','伝説の羊マスター！'] }
 ];
-let selectedCourse = 0, score = 0, combo = 0, maxCombo = 0, runSaved = false;
+let selectedCourse = 0, score = 0, combo = 0, maxCombo = 0, runSaved = false, runCleared = false;
 
 // 内部解像度を20倍（3600x6400）にして、論理座標（180x320）の配置を保ったまま細部を高精細化
 const W = 180, H = 320, LANE = 150;
@@ -440,7 +473,8 @@ function spawnBurst(x, y, colors, n = 14) {
 function spawn() {
   const course = COURSES[selectedCourse];
   const dp = Math.min(CFG.dummyCap, CFG.dummyBase * course.fake + CFG.dummyGrow * count);
-  const sp = count >= 2 && Math.random() < CFG.superP;
+  const superChance = selectedCourse === 5 ? 0.30 : CFG.superP;
+  const sp = count >= 2 && Math.random() < superChance;
   let type = Math.random() < dp
     ? ['brush', 'candy', 'beetle', 'dog'][Math.random() * 4 | 0]
     : ['sheep', 'sheep', 'face', 'black'][Math.random() * 4 | 0];
@@ -457,27 +491,49 @@ function courseCfg() {
   CFG = { ...BASE_CFG };
 }
 function readScores() {
-  try { return JSON.parse(localStorage.getItem('hitsuji_v2_scores') || '{}'); } catch { return {}; }
+  try { return JSON.parse(localStorage.getItem('hitsuji_v3_scores') || '{}'); } catch { return {}; }
+}
+function cleanName(value) {
+  return String(value || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 12) || 'ひつじさん';
 }
 function saveRun(cleared) {
-  if (runSaved) return;
-  runSaved = true;
+  if (runSaved) return true;
   try {
     const all = readScores(), id = String(selectedCourse), rows = all[id] || [];
-    rows.push({ score, combo: maxCombo, cleared, date: new Date().toISOString() });
+    const name = cleanName($('rankEntryName').value);
+    rows.push({ name, score, combo: maxCombo, cleared, date: new Date().toISOString() });
     all[id] = rows.sort((a,b) => b.score - a.score || b.combo - a.combo).slice(0,5);
-    localStorage.setItem('hitsuji_v2_scores', JSON.stringify(all));
-  } catch {}
+    localStorage.setItem('hitsuji_v3_name', name);
+    localStorage.setItem('hitsuji_v3_scores', JSON.stringify(all));
+    runSaved = true;
+    return true;
+  } catch { return false; }
+}
+function openRankSubmit() {
+  $('rankSummary').textContent = `${COURSES[selectedCourse].name} ／ ${score.toLocaleString()}点 ／ ${maxCombo}コンボ${runCleared ? ' ／ クリア！' : ''}`;
+  $('rankEntryName').value = $('playerName').value || '';
+  $('rankStatus').textContent = runSaved ? 'このプレイは登録済みです。' : '';
+  $('saveRank').disabled = runSaved;
+  $('saveRank').textContent = runSaved ? '登録済み' : '登録する';
+  $('rankSubmit').style.display = 'flex';
+  $('rankSubmit').setAttribute('aria-hidden','false');
+}
+function closeRankSubmit() {
+  $('rankSubmit').style.display = 'none';
+  $('rankSubmit').setAttribute('aria-hidden','true');
+}
+function safeText(value) {
+  return String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 function renderRecords() {
   const rows = readScores()[String(selectedCourse)] || [];
   $('courseRecord').innerHTML = rows.length
-    ? `この端末のベスト：${rows.slice(0,3).map((r,i) => `${i+1}位 ${r.score.toLocaleString()}点 / ${r.combo}コンボ${r.cleared?' クリア':''}`).join('　')}`
-    : 'このコースの記録はまだありません';
+    ? rows.map((r,i) => `<li><b>${i+1}位</b><span>${safeText(r.name || 'ひつじさん')} · ${r.score.toLocaleString()}点</span><span>${r.combo}コンボ${r.cleared ? ' ✓' : ''}</span></li>`).join('')
+    : '<li class="empty">このコースの記録はまだありません</li>';
 }
 function openPicker() {
   S = 'select'; $('coursePicker').style.display = 'flex'; $('coursePicker').setAttribute('aria-hidden','false');
-  $('title').style.display = 'none'; $('start').style.display = 'none'; renderRecords();
+  $('title').style.display = 'none'; $('start').style.display = 'none'; $('rankCourse').value = String(selectedCourse); renderRecords();
 }
 function closePicker() {
   $('coursePicker').style.display = 'none'; $('coursePicker').setAttribute('aria-hidden','true');
@@ -486,8 +542,8 @@ function closePicker() {
 }
 function reset() {
   courseCfg(); count = 0; score = 0; combo = 0; maxCombo = 0; runSaved = false;
-  ents = []; pops = []; fx = []; spawnT = 0.5; S = 'play'; st = 0; shake = 0; flash = 0;
-  $('retry').style.display = 'none'; $('courseReturn').style.display = 'none';
+  ents = []; pops = []; fx = []; spawnT = 0.5; S = 'play'; st = 0; shake = 0; flash = 0; runCleared = false;
+  $('retry').style.display = 'none'; $('courseReturn').style.display = 'none'; $('registerRank').style.display = 'none';
   $('coursePicker').style.display = 'none'; $('title').style.display = 'none'; $('start').style.display = 'none';
   bgmStart();
 }
@@ -497,26 +553,38 @@ function fail(r, e) {
   S = 'wake'; st = 0; reason = r;
   fe = e && { ...e, x: 0, y: 0, k: 0 };
   shake = 6; flash = 0.6;
-  bgmStop(); sfx('ng'); saveRun(false);
-  setTimeout(() => { $('retry').style.display = 'block'; $('courseReturn').style.display = 'block'; }, 5200);
+  bgmStop(); sfx('ng'); runCleared = false;
+  setTimeout(() => { $('retry').style.display = 'block'; $('courseReturn').style.display = 'block'; $('registerRank').style.display = 'block'; }, 5200);
 }
 
 function clear() {
   S = 'dream'; st = 0; ents = []; bgmStop();
-  flash = 0.8; saveRun(true);
+  flash = 0.8; runCleared = true;
   spawnBurst(90, 90, ['#ffd84a', '#ff8fab', '#8fe0d3', '#ffffff'], 36);
   sfx('fan');
-  setTimeout(() => { $('retry').style.display = 'block'; $('courseReturn').style.display = 'block'; }, 11500);
+  setTimeout(() => { $('retry').style.display = 'block'; $('courseReturn').style.display = 'block'; $('registerRank').style.display = 'block'; }, 14000);
 }
 
+try { $('playerName').value = localStorage.getItem('hitsuji_v3_name') || ''; } catch {}
+$('rankCourse').value = String(selectedCourse);
+$('showRank').onclick = () => { selectedCourse = Number($('rankCourse').value); renderRecords(); };
 $('start').onclick = openPicker;
 $('retry').onclick = reset;
 $('courseReturn').onclick = openPicker;
+$('registerRank').onclick = openRankSubmit;
+$('cancelRank').onclick = closeRankSubmit;
+$('saveRank').onclick = () => {
+  if (saveRun(runCleared)) {
+    $('playerName').value = cleanName($('rankEntryName').value);
+    $('rankStatus').textContent = '登録しました。コースランキングに反映されます。';
+    $('saveRank').textContent = '登録済み'; $('saveRank').disabled = true;
+  } else { $('rankStatus').textContent = '保存できませんでした。ブラウザの保存設定をご確認ください。'; }
+};
 $('closePicker').onclick = closePicker;
 document.querySelectorAll('.course-choice').forEach(button => {
   button.onclick = () => { selectedCourse = Number(button.dataset.course); reset(); };
-  button.onfocus = () => { selectedCourse = Number(button.dataset.course); renderRecords(); };
-  button.onmouseenter = () => { selectedCourse = Number(button.dataset.course); renderRecords(); };
+  button.onfocus = () => { selectedCourse = Number(button.dataset.course); $('rankCourse').value = String(selectedCourse); renderRecords(); };
+  button.onmouseenter = () => { selectedCourse = Number(button.dataset.course); $('rankCourse').value = String(selectedCourse); renderRecords(); };
 });
 
 c.addEventListener('pointerdown', e => {
@@ -1120,18 +1188,23 @@ function bubbleDream() {
     R(px, py, ps, ps, '#fff');
   }
 
-  const i = Math.min(4, st / 2.2 | 0);
+  const i = Math.min(5, st / 2.2 | 0);
   const cx = 90, cy = 84;
   const names = ['一富士', '二鷹', '三なすび'];
-  const bgCols = ['#bde3ff', '#ffe8b3', '#e0d1ff', '#fff2ab', '#ffd1dc'];
+  const bgCols = ['#bde3ff', '#ffe8b3', '#e0d1ff', '#fff2ab', '#ffd1dc', '#d8f4e4'];
   R(20, 48, 140, 80, bgCols[i]);
 
   if (i === 3) {
+    T('今年はきっと', 90, 77, 13, '#221a35', 'center', false);
+    T('いい年です！', 90, 102, 14, '#e8383d', 'center', false);
+    return;
+  }
+  if (i === 4) {
     T(COURSES[selectedCourse].ending[0], 90, 77, 12, '#221a35', 'center', false);
     T(COURSES[selectedCourse].ending[1], 90, 102, 12, '#e8383d', 'center', false);
     return;
   }
-  if (i === 4) {
+  if (i === 5) {
     T(COURSES[selectedCourse].song, 90, 77, 12, '#221a35', 'center', false);
     T(`${COURSES[selectedCourse].bpm} BPM コース クリア！`, 90, 102, 10, '#e8383d', 'center', false);
     return;
@@ -1242,7 +1315,7 @@ function hud() {
 let ac, mg, bgm = false, stp = 0, nt = 0, tm = null, muted = false;
 const NF = n => 440 * 2 ** ((n - 69) / 12);
 
-function tone(f, t0, d, ty, v) {
+function tone(f, t0, d, ty, v, drive = false) {
   const o = ac.createOscillator();
   const e = ac.createGain();
   o.type = ty;
@@ -1251,9 +1324,14 @@ function tone(f, t0, d, ty, v) {
   e.gain.linearRampToValueAtTime(v, t0 + 0.01);
   e.gain.exponentialRampToValueAtTime(0.001, t0 + d);
   o.connect(e);
-  e.connect(mg);
-  o.start(t0);
-  o.stop(t0 + d);
+  if (drive) {
+    const shaper = ac.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < curve.length; i++) { const x = i * 2 / (curve.length - 1) - 1; curve[i] = Math.tanh(7 * x); }
+    shaper.curve = curve; shaper.oversample = '4x';
+    e.connect(shaper); shaper.connect(mg);
+  } else e.connect(mg);
+  o.start(t0); o.stop(t0 + d);
 }
 
 function aInit() {
@@ -1286,9 +1364,16 @@ function sched() {
       tone(NF(root + 7), nt, step * 1.55, course.style === 'festival' ? 'sine' : 'triangle', 0.025);
       tone(NF(root + 12), nt, step * 1.55, 'sine', 0.018);
     }
-    if (course.style === 'metal' && stp % 2 === 0) {
-      tone(NF(stp % 8 === 0 ? 36 : 43), nt, 0.08, 'sawtooth', 0.055);
-      if (stp % 4 === 2) tone(NF(54), nt, 0.035, 'square', 0.025);
+    if (course.style === 'metal') {
+      // Palm-muted power-chord riff, low kick pulse and sharp snare-like accents.
+      const riff = [36,36,43,39,36,36,46,43][stp % 8];
+      tone(NF(riff), nt, step * 0.62, 'sawtooth', 0.12, true);
+      tone(NF(riff + 7), nt, step * 0.55, 'sawtooth', 0.085, true);
+      if (stp % 2 === 0) tone(NF(stp % 8 === 0 ? 34 : 38), nt, 0.095, 'sawtooth', 0.09, true);
+      if (stp % 4 === 2) {
+        tone(NF(67), nt, 0.055, 'square', 0.045, true);
+        tone(NF(79), nt + 0.012, 0.045, 'square', 0.025, true);
+      }
     }
     if (course.style === 'festival' && stp % 4 === 2) tone(NF(84), nt, 0.035, 'square', 0.012);
     nt += step;
@@ -1432,8 +1517,8 @@ function frame(ts) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-// Remote Supabase ranking is intentionally not configured without the project's URL/key/schema.
-// This version keeps a per-course top-five ranking in localStorage so the game works as a standalone HTML file.
+// Ranking v4: the player explicitly submits their post-game score to the per-device top-five list.
+// Shared Supabase ranking still needs the existing project URL, public key and table schema.
 </script>
 </body>
 </html>
