@@ -281,6 +281,18 @@ button:active {
 .rank-submit-actions { display:flex; justify-content:center; gap:.55em; margin-top:.75em; }
 .rank-submit-actions button { padding:.45em .8em; font-size:.78em; }
 #rankStatus { min-height:1.3em; color:#c9ddff; }
+/* Three compact result actions share one row in the sky, away from the sheep's face. */
+#retry, #registerRank, #courseReturn {
+  top:4.2%; bottom:auto !important; transform:none; z-index:14;
+  width:30%; box-sizing:border-box; min-height:0; padding:.32em .15em;
+  font-size:.62em; line-height:1.2; white-space:normal; text-align:center;
+}
+#registerRank { left:3%; }
+#retry { left:35%; }
+#courseReturn { left:67%; }
+#retry:active, #registerRank:active, #courseReturn:active { transform:translateY(2px); }
+.rank-submit { align-items:flex-start; padding-top:7%; }
+
 #retry { bottom: 11%; }
 @media (max-height: 700px) {
   .course-panel { padding: .65em .65em .5em; }
@@ -303,9 +315,9 @@ button:active {
     </div>
   </div>
   <button id="start">コースを選ぶ</button>
-  <button id="retry">もういちど</button>
-  <button id="registerRank">ランキングに登録</button>
-  <button id="courseReturn">ランキングを見る・コース選択</button>
+  <button id="retry">もう一度</button>
+  <button id="registerRank">ランキング登録</button>
+  <button id="courseReturn">ランキング</button>
   <button id="mute">♪</button>
   <div class="course-picker" id="coursePicker" aria-hidden="true">
     <div class="course-panel">
@@ -1354,12 +1366,17 @@ function sched() {
     const roots = [48, 53, 55, 48];
     const root = roots[base];
     const melodicType = course.style === 'metal' ? 'sawtooth' : course.style === 'march' ? 'square' : course.style === 'pop' ? 'triangle' : 'sine';
-    const melodicGain = course.style === 'metal' ? 0.035 : course.style === 'musicbox' ? 0.05 : 0.045;
+    const melodicGain = course.style === 'metal' ? 0.105 : course.style === 'musicbox' ? 0.05 : 0.045;
     if (midi) {
-      tone(NF(midi), nt, step * (course.style === 'musicbox' ? 1.7 : 0.88), melodicType, melodicGain);
-      if (course.style === 'musicbox' || course.style === 'bells') tone(NF(midi + 12), nt + 0.008, 0.11, 'sine', 0.012);
+      if (course.style === 'metal') {
+        tone(NF(midi), nt, step * 0.9, 'sawtooth', melodicGain, true);
+        tone(NF(midi + 12), nt, step * 0.76, 'triangle', 0.035);
+      } else {
+        tone(NF(midi), nt, step * (course.style === 'musicbox' ? 1.7 : 0.88), melodicType, melodicGain);
+        if (course.style === 'musicbox' || course.style === 'bells') tone(NF(midi + 12), nt + 0.008, 0.11, 'sine', 0.012);
+      }
     }
-    if (stp % 4 === 0) tone(NF(root), nt, step * 1.9, course.style === 'metal' ? 'sawtooth' : 'triangle', course.style === 'metal' ? 0.09 : 0.07);
+    if (stp % 4 === 0) tone(NF(root), nt, step * 1.9, course.style === 'metal' ? 'sawtooth' : 'triangle', course.style === 'metal' ? 0.035 : 0.07);
     if (stp % 8 === 0 && ['pop','march','festival'].includes(course.style)) {
       tone(NF(root + 7), nt, step * 1.55, course.style === 'festival' ? 'sine' : 'triangle', 0.025);
       tone(NF(root + 12), nt, step * 1.55, 'sine', 0.018);
@@ -1367,13 +1384,11 @@ function sched() {
     if (course.style === 'metal') {
       // Palm-muted power-chord riff, low kick pulse and sharp snare-like accents.
       const riff = [36,36,43,39,36,36,46,43][stp % 8];
-      tone(NF(riff), nt, step * 0.62, 'sawtooth', 0.12, true);
-      tone(NF(riff + 7), nt, step * 0.55, 'sawtooth', 0.085, true);
-      if (stp % 2 === 0) tone(NF(stp % 8 === 0 ? 34 : 38), nt, 0.095, 'sawtooth', 0.09, true);
-      if (stp % 4 === 2) {
-        tone(NF(67), nt, 0.055, 'square', 0.045, true);
-        tone(NF(79), nt + 0.012, 0.045, 'square', 0.025, true);
-      }
+      tone(NF(riff - 12), nt, step * 0.78, 'sawtooth', 0.045, true);
+      tone(NF(riff), nt, step * 0.56, 'sawtooth', 0.038, true);
+      tone(NF(riff + 7), nt, step * 0.50, 'sawtooth', 0.018, true);
+      if (stp % 2 === 0) tone(NF(stp % 8 === 0 ? 34 : 38), nt, 0.095, 'sawtooth', 0.055, true);
+      if (stp % 4 === 2) tone(NF(67), nt, 0.055, 'square', 0.025, true);
     }
     if (course.style === 'festival' && stp % 4 === 2) tone(NF(84), nt, 0.035, 'square', 0.012);
     nt += step;
@@ -1517,7 +1532,7 @@ function frame(ts) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-// Ranking v4: the player explicitly submits their post-game score to the per-device top-five list.
+// Ranking v5: post-game registration is explicit; result actions are grouped above the scene.
 // Shared Supabase ranking still needs the existing project URL, public key and table schema.
 </script>
 </body>
