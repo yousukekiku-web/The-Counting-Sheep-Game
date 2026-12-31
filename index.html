@@ -302,11 +302,22 @@ button:active {
   #retry { bottom: 9%; }
 }
 
+/* Compact start button sits in the gap below the title, above the sleeping sheep. */
+#start {
+  top:52%; bottom:auto !important;
+  width:auto; max-width:48%; box-sizing:border-box;
+  padding:.28em .78em; font-size:.78em; line-height:1.2;
+  white-space:nowrap;
+}
+@media (max-height:700px) {
+  #start { top:50%; bottom:auto !important; }
+}
+
 </style>
 </head>
 <body>
 <div class="wrap">
-  <canvas id="c" width="3600" height="6400"></canvas>
+  <canvas id="c" width="1080" height="1920"></canvas>
   <div class="ov" id="title">
     <div class="badge">🎍 2027 ひつじ年 🎍</div>
     <h1>ひつじが<br>いっぴき</h1>
@@ -378,17 +389,17 @@ const COURSES = [
 ];
 let selectedCourse = 0, score = 0, combo = 0, maxCombo = 0, runSaved = false, runCleared = false;
 
-// 内部解像度を20倍（3600x6400）にして、論理座標（180x320）の配置を保ったまま細部を高精細化
+// 内部解像度を6倍（1080x1920）にして、論理座標（180x320）の配置と滑らかさを保ちつつ描画負荷を抑える
 const W = 180, H = 320, LANE = 150;
 const c = document.getElementById('c');
 const g = c.getContext('2d');
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
 
-// 20倍の高精細Canvasとサブピクセル丸角を使った滑らかな描画ヘルパー
+// 6倍Canvas向けに物理ピクセルへ合わせる滑らかな描画ヘルパー
 const R = (x, y, w, h, col) => {
-  const px = Math.round(x * 20) / 20, py = Math.round(y * 20) / 20;
-  const pw = Math.round(w * 20) / 20, ph = Math.round(h * 20) / 20;
+  const px = Math.round(x * 6) / 6, py = Math.round(y * 6) / 6;
+  const pw = Math.round(w * 6) / 6, ph = Math.round(h * 6) / 6;
   const radius = Math.min(1.15, pw / 2, ph / 2);
   g.fillStyle = col;
   g.beginPath();
@@ -1324,7 +1335,7 @@ function hud() {
 }
 
 // ===== サウンド（元のメロディ＆SE＋柔らかな音質調整） =====
-let ac, mg, bgm = false, stp = 0, nt = 0, tm = null, muted = false;
+let ac, mg, metalShaper, bgm = false, stp = 0, nt = 0, tm = null, muted = false;
 const NF = n => 440 * 2 ** ((n - 69) / 12);
 
 function tone(f, t0, d, ty, v, drive = false) {
@@ -1336,13 +1347,8 @@ function tone(f, t0, d, ty, v, drive = false) {
   e.gain.linearRampToValueAtTime(v, t0 + 0.01);
   e.gain.exponentialRampToValueAtTime(0.001, t0 + d);
   o.connect(e);
-  if (drive) {
-    const shaper = ac.createWaveShaper();
-    const curve = new Float32Array(256);
-    for (let i = 0; i < curve.length; i++) { const x = i * 2 / (curve.length - 1) - 1; curve[i] = Math.tanh(7 * x); }
-    shaper.curve = curve; shaper.oversample = '4x';
-    e.connect(shaper); shaper.connect(mg);
-  } else e.connect(mg);
+  if (drive && metalShaper) e.connect(metalShaper);
+  else e.connect(mg);
   o.start(t0); o.stop(t0 + d);
 }
 
@@ -1352,15 +1358,29 @@ function aInit() {
     mg = ac.createGain();
     mg.gain.value = muted ? 0 : 1;
     mg.connect(ac.destination);
+    metalShaper = ac.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < curve.length; i++) { const x = i * 2 / (curve.length - 1) - 1; curve[i] = Math.tanh(7 * x); }
+    metalShaper.curve = curve;
+    metalShaper.oversample = '2x';
+    metalShaper.connect(mg);
   }
   if (ac.state === 'suspended') ac.resume();
 }
 
 function sched() {
+  if (!ac || ac.state !== 'running') return;
   const course = COURSES[selectedCourse];
   const melody = TUNES[course.tune];
   const step = 60 / course.bpm / 2; // eighth-note beat grid
-  while (nt < ac.currentTime + 0.25) {
+  const now = ac.currentTime;
+  // If the page was busy, skip stale notes instead of playing a catch-up burst.
+  if (nt < now - 0.06) {
+    const missed = Math.ceil((now - 0.06 - nt) / step);
+    nt += missed * step;
+    stp += missed;
+  }
+  while (nt < now + 0.85) {
     const midi = melody[stp % melody.length];
     const base = (stp / 8 | 0) % 4;
     const roots = [48, 53, 55, 48];
@@ -1400,7 +1420,7 @@ function bgmStart() {
   aInit();
   if (bgm) return;
   bgm = true; stp = 0; nt = ac.currentTime + 0.05;
-  tm = setInterval(sched, 35);
+  tm = setInterval(sched, 25);
 }
 function bgmStop() {
   bgm = false;
@@ -1434,8 +1454,8 @@ function frame(ts) {
   last = ts; t += dt; st += dt;
 
   g.save();
-  // 論理座標(180x320)を物理Canvas(3600x6400)へ20倍スケーリング
-  g.scale(20, 20);
+  // 論理座標(180x320)を物理Canvas(1080x1920)へ6倍スケーリング
+  g.scale(6, 6);
 
   // 画面シェイク演出
   if (shake > 0) {
@@ -1532,7 +1552,7 @@ function frame(ts) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-// Ranking v5: post-game registration is explicit; result actions are grouped above the scene.
+// Audio v6: smaller canvas, deeper lookahead, late-note skipping, and shared distortion processing.
 // Shared Supabase ranking still needs the existing project URL, public key and table schema.
 </script>
 </body>
