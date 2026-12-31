@@ -285,7 +285,7 @@ button:active {
 #retry, #registerRank, #courseReturn {
   top:4.2%; bottom:auto !important; transform:none; z-index:14;
   width:30%; box-sizing:border-box; min-height:0; padding:.32em .15em;
-  font-size:.62em; line-height:1.2; white-space:normal; text-align:center;
+  display:flex; align-items:center; justify-content:center; min-height:2.7em; font-size:.62em; line-height:1.2; white-space:normal; text-align:center;
 }
 #registerRank { left:3%; }
 #retry { left:35%; }
@@ -326,9 +326,9 @@ button:active {
     </div>
   </div>
   <button id="start">コースを選ぶ</button>
-  <button id="retry">もう一度</button>
+  <button id="retry" aria-label="同じコースでもう一度プレイ">同じコースで<br>もう一度</button>
   <button id="registerRank">ランキング登録</button>
-  <button id="courseReturn">ランキング</button>
+  <button id="courseReturn" aria-label="コース選択とランキングへ戻る">コース選択・<br>ランキング</button>
   <button id="mute">♪</button>
   <div class="course-picker" id="coursePicker" aria-hidden="true">
     <div class="course-panel">
@@ -354,7 +354,7 @@ button:active {
       <h2>ランキングに登録</h2>
       <p id="rankSummary"></p>
       <label>ランキング名<input id="rankEntryName" maxlength="12" autocomplete="nickname" placeholder="ひつじさん"></label>
-      <div class="rank-submit-actions"><button id="saveRank">登録する</button><button id="cancelRank">あとで</button></div>
+      <div class="rank-submit-actions"><button id="saveRank">登録する</button><button id="cancelRank">戻る</button></div>
       <p id="rankStatus" aria-live="polite"></p>
     </div>
   </div>
@@ -535,9 +535,11 @@ function saveRun(cleared) {
 function openRankSubmit() {
   $('rankSummary').textContent = `${COURSES[selectedCourse].name} ／ ${score.toLocaleString()}点 ／ ${maxCombo}コンボ${runCleared ? ' ／ クリア！' : ''}`;
   $('rankEntryName').value = $('playerName').value || '';
-  $('rankStatus').textContent = runSaved ? 'このプレイは登録済みです。' : '';
+  $('rankStatus').textContent = runSaved ? '登録しました。この端末の記録に保存されています。' : '';
+  $('rankEntryName').disabled = runSaved;
   $('saveRank').disabled = runSaved;
-  $('saveRank').textContent = runSaved ? '登録済み' : '登録する';
+  $('saveRank').textContent = runSaved ? '登録済み ✓' : '登録する';
+  $('cancelRank').textContent = '戻る';
   $('rankSubmit').style.display = 'flex';
   $('rankSubmit').setAttribute('aria-hidden','false');
 }
@@ -556,11 +558,13 @@ function renderRecords() {
 }
 function openPicker() {
   S = 'select'; $('coursePicker').style.display = 'flex'; $('coursePicker').setAttribute('aria-hidden','false');
-  $('title').style.display = 'none'; $('start').style.display = 'none'; $('rankCourse').value = String(selectedCourse); renderRecords();
+  $('title').style.display = 'none'; $('start').style.display = 'none';
+  $('retry').style.display = 'none'; $('courseReturn').style.display = 'none'; $('registerRank').style.display = 'none';
+  $('rankCourse').value = String(selectedCourse); renderRecords();
 }
 function closePicker() {
   $('coursePicker').style.display = 'none'; $('coursePicker').setAttribute('aria-hidden','true');
-  $('retry').style.display = 'none'; $('courseReturn').style.display = 'none';
+  $('retry').style.display = 'none'; $('courseReturn').style.display = 'none'; $('registerRank').style.display = 'none';
   S = 'title'; $('title').style.display = 'block'; $('start').style.display = 'block';
 }
 function reset() {
@@ -599,8 +603,10 @@ $('cancelRank').onclick = closeRankSubmit;
 $('saveRank').onclick = () => {
   if (saveRun(runCleared)) {
     $('playerName').value = cleanName($('rankEntryName').value);
-    $('rankStatus').textContent = '登録しました。コースランキングに反映されます。';
-    $('saveRank').textContent = '登録済み'; $('saveRank').disabled = true;
+    $('rankStatus').textContent = '登録しました。この端末の記録に保存されています。';
+    $('rankEntryName').disabled = true;
+    $('saveRank').textContent = '登録済み ✓'; $('saveRank').disabled = true;
+    $('cancelRank').textContent = '戻る';
   } else { $('rankStatus').textContent = '保存できませんでした。ブラウザの保存設定をご確認ください。'; }
 };
 $('closePicker').onclick = closePicker;
@@ -1552,7 +1558,7 @@ function frame(ts) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-// Audio v6: smaller canvas, deeper lookahead, late-note skipping, and shared distortion processing.
+// Result actions v10: hide post-game controls on the course picker and title screens.
 // Shared Supabase ranking still needs the existing project URL, public key and table schema.
 </script>
 </body>
