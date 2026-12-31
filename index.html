@@ -213,6 +213,63 @@ button:active {
   #start { bottom: 8%; }
 }
 
+
+.course-picker {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  align-items: center;
+  justify-content: center;
+  padding: 5%;
+  box-sizing: border-box;
+  background: rgba(8, 11, 31, 0.78);
+  backdrop-filter: blur(5px);
+  pointer-events: auto;
+}
+.course-panel {
+  width: 100%;
+  max-height: 90%;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 1em 0.8em 0.75em;
+  color: var(--cream);
+  text-align: center;
+  border: 2px solid rgba(255,248,231,0.78);
+  border-radius: 16px;
+  background: linear-gradient(155deg, #30366f, #171b45 72%);
+  box-shadow: 0 12px 32px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.18);
+}
+.course-heading { font-size: 1.15em; color: #ffe99a; text-shadow: 0 2px #221a35; }
+.course-help { margin: .35em 0 .7em; font-size: .72em; line-height: 1.5; }
+.course-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .42em; }
+.course-choice {
+  min-width: 0;
+  padding: .55em .35em;
+  border: 2px solid #fff1d4;
+  border-radius: 10px;
+  color: #302548;
+  background: linear-gradient(155deg, #fff6df, #f5d9a8);
+  box-shadow: 0 3px 0 #9a6d57;
+  line-height: 1.35;
+  font-size: .75em;
+}
+.course-choice b, .course-choice small { display:block; }
+.course-choice small { margin-top: .2em; font-size: .78em; }
+.course-choice:active { transform: translateY(2px); }
+.course-record { min-height: 2.5em; margin: .55em 0 .25em; font-size: .68em; line-height: 1.5; color: #c9ddff; }
+.picker-close { font-size: .78em; padding: .35em 1.1em; }
+#courseReturn { display:none; position:absolute; left:50%; bottom:4.5%; transform:translateX(-50%); z-index:12; font-size:.85em; white-space:nowrap; }
+#courseReturn:active { transform:translate(-50%,3px); }
+#retry { bottom: 11%; }
+@media (max-height: 700px) {
+  .course-panel { padding: .65em .65em .5em; }
+  .course-help { margin: .2em 0 .45em; }
+  .course-choice { padding: .4em .28em; }
+  .course-record { margin: .35em 0 .15em; }
+  #retry { bottom: 9%; }
+}
+
 </style>
 </head>
 <body>
@@ -225,22 +282,56 @@ button:active {
       <p>ひつじを <span style="color:var(--gold)">10ひき</span> タップして数えよう！<br>紛れ込む「にせもの」に注意！</p>
     </div>
   </div>
-  <button id="start">はじめる</button>
+  <button id="start">コースを選ぶ</button>
   <button id="retry">もういちど</button>
+  <button id="courseReturn">コース選択</button>
   <button id="mute">♪</button>
+  <div class="course-picker" id="coursePicker" aria-hidden="true">
+    <div class="course-panel">
+      <div class="course-heading">🎼 6つのコース 🎼</div>
+      <p class="course-help">曲とテンポを選んで、ひつじを10ひきつかまえよう！</p>
+      <div class="course-grid">
+        <button class="course-choice" data-course="0"><b>1 ゆったり</b><small>メリーさんの羊 · 80 BPM</small></button>
+        <button class="course-choice" data-course="1"><b>2 お正月</b><small>お正月 · 108 BPM</small></button>
+        <button class="course-choice" data-course="2"><b>3 ポップ</b><small>メリーさんの羊 · 132 BPM</small></button>
+        <button class="course-choice" data-course="3"><b>4 山のぼり</b><small>アルプス一万尺 · 152 BPM</small></button>
+        <button class="course-choice" data-course="4"><b>5 初日の出</b><small>一月一日 · 170 BPM</small></button>
+        <button class="course-choice" data-course="5"><b>6 へびめた</b><small>メリーさんの羊 · 190 BPM</small></button>
+      </div>
+      <div class="course-record" id="courseRecord">コース別ベストを読み込み中…</div>
+      <button class="picker-close" id="closePicker">もどる</button>
+    </div>
+  </div>
 </div>
 <div id="rot">📱<br>スマホを<br>たてむきにしてね</div>
 
 <script>
 // ===== 難易度設定（元のバランスを完全維持） =====
-const CFG = {
-  goal: 10,
-  speedMin: 38, speedMax: 70, speedGrow: 4, speedCap: 120,
+const BASE_CFG = {
+  goal: 10, speedMin: 38, speedMax: 70, speedGrow: 4, speedCap: 120,
   gapBase: 1.5, gapShrink: 0.07, gapMin: 0.55, gapRand: 0.7,
   dummyBase: 0.3, dummyGrow: 0.04, dummyCap: 0.6,
-  hitRadius: 18,
-  superP: 0.15, superMin: 150, superMax: 200
+  hitRadius: 18, superP: 0.15, superMin: 150, superMax: 200
 };
+let CFG = { ...BASE_CFG };
+// Melodies are entered as MIDI note numbers from historic public-domain scores.
+// Mary: Library of Congress 1894 score (turn0search9); Oshogatsu: 1927 score scan (turn5view0);
+// Yankee Doodle/Alps: 19th-century LOC score (turn2search0); Ichigatsu: 1893 official score (turn3view2).
+const TUNES = {
+  mary: [69,67,65,67,69,69,69,0,67,67,67,0,69,72,72,0,69,67,65,67,69,69,69,69,67,67,69,67,65,0,0,0],
+  oshogatsu: [67,67,67,69,67,65,62,60,62,65,67,65,62,60,60,0,67,67,67,69,67,65,62,60,62,65,67,65,62,60,60,0],
+  yankee: [65,65,67,69,65,69,67,72,65,65,67,69,70,69,67,0,65,65,67,69,65,69,67,72,74,74,76,74,72,69,65,0],
+  ichigatsu: [72,65,67,69,69,69,72,67,69,72,70,69,67,0,0,0,72,65,67,69,72,72,70,69,72,69,67,65,65,0,0,0]
+};
+const COURSES = [
+  { name:'ゆったり', song:'メリーさんの羊', bpm:80, tune:'mary', style:'musicbox', speed:.78, gap:1.22, fake:.72, multiplier:1, ending:['ゆったり初夢','しあわせな一年に'] },
+  { name:'お正月', song:'お正月', bpm:108, tune:'oshogatsu', style:'bells', speed:.92, gap:1.05, fake:.86, multiplier:1.15, ending:['あけましておめでとう','初夢は大吉！'] },
+  { name:'ポップ', song:'メリーさんの羊', bpm:132, tune:'mary', style:'pop', speed:1.08, gap:.91, fake:1, multiplier:1.3, ending:['ポップに初夢','コンボひつじの大成功！'] },
+  { name:'山のぼり', song:'アルプス一万尺', bpm:152, tune:'yankee', style:'march', speed:1.2, gap:.82, fake:1.08, multiplier:1.45, ending:['山頂に到着！','初日の出がまぶしい！'] },
+  { name:'初日の出', song:'一月一日', bpm:170, tune:'ichigatsu', style:'festival', speed:1.34, gap:.74, fake:1.16, multiplier:1.6, ending:['初日の出ステージ','ことしも福がいっぱい！'] },
+  { name:'へびめた', song:'メリーさんの羊', bpm:190, tune:'mary', style:'metal', speed:1.52, gap:.66, fake:1.22, multiplier:1.85, ending:['ひつじメタル祭り！','伝説の羊マスター！'] }
+];
+let selectedCourse = 0, score = 0, combo = 0, maxCombo = 0, runSaved = false;
 
 // 内部解像度を20倍（3600x6400）にして、論理座標（180x320）の配置を保ったまま細部を高精細化
 const W = 180, H = 320, LANE = 150;
@@ -347,25 +438,57 @@ function spawnBurst(x, y, colors, n = 14) {
 }
 
 function spawn() {
-  const dp = Math.min(CFG.dummyCap, CFG.dummyBase + CFG.dummyGrow * count);
+  const course = COURSES[selectedCourse];
+  const dp = Math.min(CFG.dummyCap, CFG.dummyBase * course.fake + CFG.dummyGrow * count);
   const sp = count >= 2 && Math.random() < CFG.superP;
   let type = Math.random() < dp
     ? ['brush', 'candy', 'beetle', 'dog'][Math.random() * 4 | 0]
     : ['sheep', 'sheep', 'face', 'black'][Math.random() * 4 | 0];
   if (sp) type = 'super';
   const v = sp
-    ? rnd(CFG.superMin, CFG.superMax)
-    : rnd(CFG.speedMin, Math.min(CFG.speedCap, CFG.speedMax + CFG.speedGrow * count));
+    ? rnd(CFG.superMin * course.speed, CFG.superMax * course.speed)
+    : rnd(CFG.speedMin * course.speed, Math.min(CFG.speedCap * course.speed, (CFG.speedMax + CFG.speedGrow * count) * course.speed));
   ents.push({ x: -26, y: LANE, v, type, k: rnd(0.05, 0.1), h: rnd(10, 24), ph: rnd(0, 3) });
-  spawnT = Math.max(CFG.gapMin, CFG.gapBase - CFG.gapShrink * count) + rnd(0, CFG.gapRand);
+  spawnT = Math.max(CFG.gapMin, CFG.gapBase * course.gap - CFG.gapShrink * count) + rnd(0, CFG.gapRand * course.gap);
 }
 
+function courseCfg() {
+  // Spawn applies each course's tempo multiplier once, so shared values stay as the base preset.
+  CFG = { ...BASE_CFG };
+}
+function readScores() {
+  try { return JSON.parse(localStorage.getItem('hitsuji_v2_scores') || '{}'); } catch { return {}; }
+}
+function saveRun(cleared) {
+  if (runSaved) return;
+  runSaved = true;
+  try {
+    const all = readScores(), id = String(selectedCourse), rows = all[id] || [];
+    rows.push({ score, combo: maxCombo, cleared, date: new Date().toISOString() });
+    all[id] = rows.sort((a,b) => b.score - a.score || b.combo - a.combo).slice(0,5);
+    localStorage.setItem('hitsuji_v2_scores', JSON.stringify(all));
+  } catch {}
+}
+function renderRecords() {
+  const rows = readScores()[String(selectedCourse)] || [];
+  $('courseRecord').innerHTML = rows.length
+    ? `この端末のベスト：${rows.slice(0,3).map((r,i) => `${i+1}位 ${r.score.toLocaleString()}点 / ${r.combo}コンボ${r.cleared?' クリア':''}`).join('　')}`
+    : 'このコースの記録はまだありません';
+}
+function openPicker() {
+  S = 'select'; $('coursePicker').style.display = 'flex'; $('coursePicker').setAttribute('aria-hidden','false');
+  $('title').style.display = 'none'; $('start').style.display = 'none'; renderRecords();
+}
+function closePicker() {
+  $('coursePicker').style.display = 'none'; $('coursePicker').setAttribute('aria-hidden','true');
+  $('retry').style.display = 'none'; $('courseReturn').style.display = 'none';
+  S = 'title'; $('title').style.display = 'block'; $('start').style.display = 'block';
+}
 function reset() {
-  count = 0; ents = []; pops = []; fx = []; spawnT = 0.5;
-  S = 'play'; st = 0; shake = 0; flash = 0;
-  $('retry').style.display = 'none';
-  $('title').style.display = 'none';
-  $('start').style.display = 'none';
+  courseCfg(); count = 0; score = 0; combo = 0; maxCombo = 0; runSaved = false;
+  ents = []; pops = []; fx = []; spawnT = 0.5; S = 'play'; st = 0; shake = 0; flash = 0;
+  $('retry').style.display = 'none'; $('courseReturn').style.display = 'none';
+  $('coursePicker').style.display = 'none'; $('title').style.display = 'none'; $('start').style.display = 'none';
   bgmStart();
 }
 
@@ -374,20 +497,27 @@ function fail(r, e) {
   S = 'wake'; st = 0; reason = r;
   fe = e && { ...e, x: 0, y: 0, k: 0 };
   shake = 6; flash = 0.6;
-  bgmStop(); sfx('ng');
-  setTimeout(() => { $('retry').style.display = 'block'; }, 5200);
+  bgmStop(); sfx('ng'); saveRun(false);
+  setTimeout(() => { $('retry').style.display = 'block'; $('courseReturn').style.display = 'block'; }, 5200);
 }
 
 function clear() {
-  S = 'dream'; st = 0; ents = [];
-  flash = 0.8;
+  S = 'dream'; st = 0; ents = []; bgmStop();
+  flash = 0.8; saveRun(true);
   spawnBurst(90, 90, ['#ffd84a', '#ff8fab', '#8fe0d3', '#ffffff'], 36);
   sfx('fan');
-  setTimeout(() => { $('retry').style.display = 'block'; }, 11500);
+  setTimeout(() => { $('retry').style.display = 'block'; $('courseReturn').style.display = 'block'; }, 11500);
 }
 
-$('start').onclick = reset;
+$('start').onclick = openPicker;
 $('retry').onclick = reset;
+$('courseReturn').onclick = openPicker;
+$('closePicker').onclick = closePicker;
+document.querySelectorAll('.course-choice').forEach(button => {
+  button.onclick = () => { selectedCourse = Number(button.dataset.course); reset(); };
+  button.onfocus = () => { selectedCourse = Number(button.dataset.course); renderRecords(); };
+  button.onmouseenter = () => { selectedCourse = Number(button.dataset.course); renderRecords(); };
+});
 
 c.addEventListener('pointerdown', e => {
   if (S !== 'play') return;
@@ -406,11 +536,14 @@ c.addEventListener('pointerdown', e => {
   }
   ents = ents.filter(s => s !== best);
   if (REAL(best.type)) {
-    count++;
+    count++; combo++; maxCombo = Math.max(maxCombo, combo);
+    const base = best.type === 'super' ? 500 : best.type === 'black' ? 150 : best.type === 'face' ? 125 : 100;
+    const points = Math.round(base * (1 + Math.min(combo - 1, 10) * 0.1) * COURSES[selectedCourse].multiplier);
+    score += points;
     sfx('ok');
     const isSuper = best.type === 'super';
     spawnBurst(best.x + 11, best.y + 6, isSuper ? ['#ffd84a', '#ff6b6b', '#fff'] : ['#fff', '#bde0fe', '#ffe27a'], isSuper ? 22 : 12);
-    pops.push({ x: best.x + 11, y: best.y - 4, t: 0, s: isSuper ? '★+1' : '+1', col: isSuper ? '#ff8fab' : '#ffe27a' });
+    pops.push({ x: best.x + 11, y: best.y - 4, t: 0, s: `+${points}${combo > 1 ? ` ${combo}COMBO` : ''}`, col: isSuper ? '#ff8fab' : '#ffe27a' });
     if (count >= CFG.goal) clear();
   } else {
     spawnBurst(best.x + 11, best.y + 6, ['#ff4b4b', '#ffa07a', '#221a35'], 20);
@@ -994,13 +1127,13 @@ function bubbleDream() {
   R(20, 48, 140, 80, bgCols[i]);
 
   if (i === 3) {
-    T('きっと 今年は', 90, 77, 14, '#221a35', 'center', false);
-    T('ラッキーイヤー！', 90, 102, 14, '#e8383d', 'center', false);
+    T(COURSES[selectedCourse].ending[0], 90, 77, 12, '#221a35', 'center', false);
+    T(COURSES[selectedCourse].ending[1], 90, 102, 12, '#e8383d', 'center', false);
     return;
   }
   if (i === 4) {
-    T('今年も よろしく', 90, 77, 14, '#221a35', 'center', false);
-    T('お願いします。', 90, 102, 14, '#e8383d', 'center', false);
+    T(COURSES[selectedCourse].song, 90, 77, 12, '#221a35', 'center', false);
+    T(`${COURSES[selectedCourse].bpm} BPM コース クリア！`, 90, 102, 10, '#e8383d', 'center', false);
     return;
   }
 
@@ -1101,7 +1234,8 @@ function hud() {
       R(x + 11, 13, 1, 1.5, '#221a35');
     }
   }
-  T(`${count} / ${CFG.goal}`, 90, 29, 11, '#fff8e7');
+  T(`${count} / ${CFG.goal}   ${score.toLocaleString()}点   ${combo} COMBO`, 90, 29, 8.8, '#fff8e7');
+  T(`${COURSES[selectedCourse].name} · ${COURSES[selectedCourse].bpm} BPM`, 90, 46, 7.5, '#d8e6ff', 'center', false);
 }
 
 // ===== サウンド（元のメロディ＆SE＋柔らかな音質調整） =====
@@ -1132,17 +1266,32 @@ function aInit() {
   if (ac.state === 'suspended') ac.resume();
 }
 
-const MEL = [72,76,79,76,72,76,79,76,77,81,84,81,77,81,84,81,79,83,86,83,79,83,86,83,84,79,76,79,72,0,72,0];
-const BAS = [48, 53, 55, 48];
-
 function sched() {
+  const course = COURSES[selectedCourse];
+  const melody = TUNES[course.tune];
+  const step = 60 / course.bpm / 2; // eighth-note beat grid
   while (nt < ac.currentTime + 0.25) {
-    const m = MEL[stp % 32];
-    const b = BAS[(stp / 8 | 0) % 4];
-    if (m) tone(NF(m), nt, 0.15, 'square', 0.045);
-    if (stp % 4 === 0) tone(NF(b), nt, 0.3, 'triangle', 0.11);
-    if (stp % 2 === 0) tone(NF(96), nt, 0.03, 'square', 0.01);
-    nt += 0.16;
+    const midi = melody[stp % melody.length];
+    const base = (stp / 8 | 0) % 4;
+    const roots = [48, 53, 55, 48];
+    const root = roots[base];
+    const melodicType = course.style === 'metal' ? 'sawtooth' : course.style === 'march' ? 'square' : course.style === 'pop' ? 'triangle' : 'sine';
+    const melodicGain = course.style === 'metal' ? 0.035 : course.style === 'musicbox' ? 0.05 : 0.045;
+    if (midi) {
+      tone(NF(midi), nt, step * (course.style === 'musicbox' ? 1.7 : 0.88), melodicType, melodicGain);
+      if (course.style === 'musicbox' || course.style === 'bells') tone(NF(midi + 12), nt + 0.008, 0.11, 'sine', 0.012);
+    }
+    if (stp % 4 === 0) tone(NF(root), nt, step * 1.9, course.style === 'metal' ? 'sawtooth' : 'triangle', course.style === 'metal' ? 0.09 : 0.07);
+    if (stp % 8 === 0 && ['pop','march','festival'].includes(course.style)) {
+      tone(NF(root + 7), nt, step * 1.55, course.style === 'festival' ? 'sine' : 'triangle', 0.025);
+      tone(NF(root + 12), nt, step * 1.55, 'sine', 0.018);
+    }
+    if (course.style === 'metal' && stp % 2 === 0) {
+      tone(NF(stp % 8 === 0 ? 36 : 43), nt, 0.08, 'sawtooth', 0.055);
+      if (stp % 4 === 2) tone(NF(54), nt, 0.035, 'square', 0.025);
+    }
+    if (course.style === 'festival' && stp % 4 === 2) tone(NF(84), nt, 0.035, 'square', 0.012);
+    nt += step;
     stp++;
   }
 }
@@ -1151,7 +1300,7 @@ function bgmStart() {
   aInit();
   if (bgm) return;
   bgm = true; stp = 0; nt = ac.currentTime + 0.05;
-  tm = setInterval(sched, 60);
+  tm = setInterval(sched, 35);
 }
 function bgmStop() {
   bgm = false;
@@ -1283,6 +1432,8 @@ function frame(ts) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+// Remote Supabase ranking is intentionally not configured without the project's URL/key/schema.
+// This version keeps a per-course top-five ranking in localStorage so the game works as a standalone HTML file.
 </script>
 </body>
 </html>
